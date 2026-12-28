@@ -1,0 +1,2068 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>คลังเพลง & คิวเวที (StageSheet)</title>
+
+  <!-- Apple Web App / iPad Pro PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="คิวเวที" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+
+  <!-- Google Fonts: Noto Sans Thai & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+          colors: {
+            stage: {
+              bg: '#0b1120',
+              card: '#111827',
+              cardHover: '#172033',
+              border: '#1f2937',
+              amber: '#f59e0b',
+              emerald: '#10b981',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ป้องกันการเลื่อนแนวนอนโดยไม่ตั้งใจ และรองรับ Safe Area บน iPad Pro */
+    html, body {
+      font-family: 'Noto Sans Thai', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .sticky-safe-top {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    /* ปรับแต่ง Scrollbar ให้อ่านง่าย ไม่เกะกะ */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.65);
+    }
+
+    /* สไตล์สำหรับการ์ดที่กำลังถูกลากสลับลำดับ */
+    .dragging-card {
+      opacity: 0.45;
+      transform: scale(0.985);
+      outline: 2px dashed #f59e0b;
+    }
+    .drag-over-card {
+      outline: 2px solid #10b981;
+    }
+
+    /* ไฮไลต์โน้ต (Syntax Highlighting) */
+    .hl-section {
+      color: #38bdf8;
+      font-weight: 700;
+    }
+    html:not(.dark) .hl-section {
+      color: #0369a1;
+    }
+
+    .hl-chord {
+      display: inline-block;
+      padding: 0 5px;
+      margin: 0 1px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-weight: 600;
+      line-height: 1.45;
+    }
+    html:not(.dark) .hl-chord {
+      background: rgba(245, 158, 11, 0.14);
+      color: #b45309;
+      border-color: rgba(217, 119, 6, 0.35);
+    }
+
+    .hl-bar {
+      color: #10b981;
+      font-weight: 800;
+      padding: 0 2px;
+    }
+    html:not(.dark) .hl-bar {
+      color: #059669;
+    }
+
+    .hl-rest {
+      color: #64748b;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+    html:not(.dark) .hl-rest {
+      color: #94a3b8;
+    }
+
+    .hl-note-flag {
+      color: #fb7185;
+      font-weight: 600;
+      text-decoration: underline dotted;
+    }
+    html:not(.dark) .hl-note-flag {
+      color: #be123c;
+    }
+
+    /* แสดงตารางให้ใกล้เคียง Google Sheets ใน Light Mode */
+    .sheet-table th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    /* Animation Toast */
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translate(-50%, 14px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.22s ease-out forwards;
+    }
+
+    /* ปุ่มกดง่ายบน iPad Pro */
+    .touch-btn {
+      min-height: 44px;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-stage-bg dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="sticky top-0 z-40 sticky-safe-top bg-white/95 dark:bg-slate-950/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- ชื่อแอป -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center text-xl shrink-0">
+          🎵
+        </div>
+        <div class="leading-tight">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">คลังเพลง &amp; คิวเวที</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">StageSheet · เล่นสด &amp; ทำการบ้าน</p>
+        </div>
+      </div>
+
+      <!-- ปุ่มสลับ 2 โหมดหลัก -->
+      <nav class="flex items-center bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800 order-3 sm:order-2 w-full sm:w-auto">
+        <button id="tab-stage" onclick="switchMode('stage')"
+          class="touch-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-all">
+          <span>🎤 ขึ้นเวที (คิว)</span>
+          <span id="queue-badge" class="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full text-xs font-bold bg-amber-500 text-slate-950">0</span>
+        </button>
+        <button id="tab-library" onclick="switchMode('library')"
+          class="touch-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-all">
+          <span>📋 คลังเพลง (Sheets)</span>
+        </button>
+      </nav>
+
+      <!-- เครื่องมือ & สถานะ -->
+      <div class="flex items-center gap-1.5 sm:gap-2 order-2 sm:order-3">
+        <!-- ปุ่มซิงก์ -->
+        <button id="btn-sync" onclick="handleSyncClick()" title="ซิงก์ข้อมูลกับ Google Sheets"
+          class="touch-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium flex items-center gap-2 transition">
+          <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+          <span id="sync-label" class="hidden md:inline">ซิงก์</span>
+          <span id="sync-pending-badge" class="hidden px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400">0</span>
+          <span id="sync-icon">🔄</span>
+        </button>
+
+        <!-- ปุ่มกันจอดับ -->
+        <button id="btn-wakelock" onclick="toggleWakeLock()" title="กันหน้าจอดับขณะเล่นบนเวที"
+          class="touch-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition">
+          <span id="wakelock-icon">☀️</span>
+          <span class="hidden lg:inline">กันจอดับ</span>
+        </button>
+
+        <!-- ปุ่มสลับ Theme -->
+        <button id="btn-theme" onclick="toggleTheme()" title="สลับโหมดมืด / สว่าง"
+          class="touch-btn w-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center text-base transition">
+          <span id="theme-icon">🌙</span>
+        </button>
+
+        <!-- ปุ่มตั้งค่า -->
+        <button id="btn-settings" onclick="openSettingsModal()" title="ตั้งค่าการเชื่อมต่อและข้อมูล"
+          class="touch-btn px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition">
+          <span>⚙️</span>
+          <span class="hidden lg:inline">ตั้งค่า</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== แถบแจ้งเตือนข้อมูลตัวอย่าง ==================== -->
+  <div id="demo-banner" class="hidden bg-amber-500/15 border-b border-amber-500/30 text-amber-800 dark:text-amber-200">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2 flex items-center justify-between gap-3 text-xs sm:text-sm">
+      <div class="flex items-center gap-2">
+        <span>ℹ️</span>
+        <span>กำลังใช้ข้อมูลตัวอย่าง <strong>20 เพลง</strong> จากชีตของคุณ — กด
+          <button onclick="openSettingsModal()" class="underline font-semibold hover:text-amber-600 dark:hover:text-amber-100">⚙️ ตั้งค่า</button>
+          เพื่อเชื่อมต่อ Google Sheets และดึงทั้ง 157+ เพลง
+        </span>
+      </div>
+      <button onclick="dismissDemoBanner()" class="px-2 py-1 rounded-lg hover:bg-amber-500/20 text-xs font-bold shrink-0">ปิด ✕</button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-[1600px] mx-auto px-3 sm:px-5 py-4">
+
+    <!-- ================================================================ -->
+    <!-- โหมดที่ 1: ขึ้นเวที (Live Queue)                                  -->
+    <!-- ================================================================ -->
+    <section id="view-stage" class="space-y-4">
+
+      <!-- ช่องค้นหาด่วน (Sticky ใต้ Header) -->
+      <div class="sticky top-[68px] sm:top-[64px] z-30 bg-slate-100/95 dark:bg-stage-bg/95 backdrop-blur pt-1 pb-2 -mx-3 px-3 sm:-mx-5 sm:px-5">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg pointer-events-none">🔎</span>
+            <input id="stage-search" type="text" autocomplete="off"
+              placeholder="พิมพ์ชื่อเพลงหรือศิลปิน (คั่นด้วย , เพื่อเพิ่มหลายเพลง เช่น hotel, คุกเข่า, โรคประจำตัว)"
+              class="w-full h-12 sm:h-[52px] pl-11 pr-10 rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus:border-amber-500 dark:focus:border-amber-500 outline-none text-sm sm:text-base shadow-sm transition" />
+            <button id="stage-search-clear" onclick="clearStageSearch()"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 flex items-center justify-center text-sm font-bold">✕</button>
+
+            <!-- Dropdown ผลลัพธ์สด (ทั้งโหมดพิมพ์เดี่ยว และโหมดคั่นด้วย , ) -->
+            <div id="stage-search-dropdown"
+              class="hidden absolute left-0 right-0 mt-1.5 max-h-[60vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-40 divide-y divide-slate-100 dark:divide-slate-800">
+            </div>
+          </div>
+
+          <button onclick="openQuickAddModal()"
+            class="touch-btn h-12 sm:h-[52px] px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm sm:text-base shadow-sm flex items-center justify-center gap-1.5 shrink-0 transition">
+            <span>+ เพลงด่วน</span>
+          </button>
+        </div>
+
+        <!-- แถบควบคุมคิว -->
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <!-- ปุ่มล็อกกันมือโดน -->
+            <button id="btn-stage-lock" onclick="toggleStageLock()"
+              class="touch-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border flex items-center gap-1.5 transition">
+              <span id="stage-lock-icon">🔒</span>
+              <span id="stage-lock-text">ล็อกกันมือโดน</span>
+            </button>
+
+            <!-- ปรับขนาดฟอนต์โน้ต -->
+            <div class="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
+              <button onclick="changeNoteFontSize(-1)" title="ลดขนาดโน้ต"
+                class="touch-btn px-3 py-2 text-sm font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition">A-</button>
+              <span id="note-font-label" class="px-2 text-xs font-mono text-slate-500 dark:text-slate-400">15px</span>
+              <button onclick="changeNoteFontSize(1)" title="เพิ่มขนาดโน้ต"
+                class="touch-btn px-3 py-2 text-sm font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition">A+</button>
+            </div>
+
+            <!-- สลับเลย์เอาต์ 1 คอลัมน์ / 2-3 คอลัมน์ -->
+            <div class="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
+              <button id="btn-col-1" onclick="setQueueCols(1)"
+                class="touch-btn px-3 py-2 text-xs sm:text-sm font-medium transition">1 คอลัมน์</button>
+              <button id="btn-col-multi" onclick="setQueueCols(3)"
+                class="touch-btn px-3 py-2 text-xs sm:text-sm font-medium transition">การ์ด 2–3</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- ปุ่มสุ่มเพลง -->
+            <button onclick="openRandomSongModal()"
+              class="touch-btn px-3.5 py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+              <span>🎲 สุ่มเพลง</span>
+            </button>
+
+            <!-- ปุ่มล้างคิว -->
+            <button id="btn-clear-queue" onclick="clearQueue()"
+              class="touch-btn px-3 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-xs sm:text-sm font-semibold transition">
+              ล้างคิว
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- พื้นที่แสดงการ์ดเพลงในคิว -->
+      <div id="queue-container" class="grid grid-cols-1 gap-3.5"></div>
+
+      <!-- สถานะคิวว่าง + รายการหยิบด่วน -->
+      <div id="queue-empty-state" class="hidden space-y-5">
+        <div class="rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 p-6 sm:p-10 text-center">
+          <div class="text-4xl mb-3">🎤</div>
+          <h2 class="text-lg sm:text-xl font-bold mb-1">คิวเพลงบนเวทียังว่างอยู่</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400 max-w-xl mx-auto mb-5">
+            พิมพ์ชื่อเพลงในช่องค้นหาด้านบน หรือพิมพ์หลายเพลงคั่นด้วยเครื่องหมายจุลภาค (<code class="font-mono px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800">,</code>) เพื่อให้เด้งขึ้นมาพร้อมกันทันที
+          </p>
+          <button onclick="addDemoQueue3()"
+            class="touch-btn px-5 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm sm:text-base shadow-lg shadow-amber-500/20 transition inline-flex items-center gap-2">
+            <span>⚡ ลองเพิ่มตัวอย่าง 3 เพลง (hotel, คุกเข่า, โรคประจำตัว)</span>
+          </button>
+        </div>
+
+        <!-- รายการหยิบด่วนเมื่อคิวว่าง -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm sm:text-base font-bold text-slate-700 dark:text-slate-200">หยิบเข้าคิวด่วน</h3>
+            <div class="inline-flex rounded-xl bg-slate-200/70 dark:bg-slate-900 p-1 border border-slate-200 dark:border-slate-800">
+              <button id="quick-tab-done" onclick="setQuickPickTab('done')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">แกะแล้วล่าสุด</button>
+              <button id="quick-tab-all" onclick="setQuickPickTab('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">ทั้งหมด</button>
+            </div>
+          </div>
+          <div id="quick-pick-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- แถบพับ "เล่นไปแล้วคืนนี้" -->
+      <div id="played-today-wrapper" class="hidden pt-2">
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 overflow-hidden">
+          <button onclick="togglePlayedTodayPanel()"
+            class="touch-btn w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/70 transition">
+            <span class="font-semibold text-sm flex items-center gap-2">
+              <span>✅ เล่นไปแล้วคืนนี้</span>
+              <span id="played-today-count" class="px-2 py-0.5 rounded-full text-xs bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold">0</span>
+            </span>
+            <span id="played-today-arrow" class="text-slate-400 text-sm">▼</span>
+          </button>
+          <div id="played-today-body" class="hidden border-t border-slate-200 dark:border-slate-800 p-3 space-y-2">
+            <div id="played-today-list" class="space-y-1.5"></div>
+            <div class="pt-2 flex justify-end">
+              <button onclick="clearPlayedToday()" class="text-xs text-rose-500 hover:underline font-medium">ล้างรายการที่เล่นแล้ว</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- โหมดที่ 2: คลังเพลง (Sheets)                                      -->
+    <!-- ================================================================ -->
+    <section id="view-library" class="hidden space-y-4">
+
+      <!-- KPI Summary Bar -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5">
+          <div class="text-xs text-slate-500 dark:text-slate-400">เพลงทั้งหมด</div>
+          <div id="kpi-total" class="text-2xl font-bold mt-0.5">0</div>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5">
+          <div class="text-xs text-slate-500 dark:text-slate-400">✅ แกะแล้ว</div>
+          <div id="kpi-done" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">0</div>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5">
+          <div class="text-xs text-slate-500 dark:text-slate-400">⏳ รอแกะ</div>
+          <div id="kpi-pending" class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-0.5">0</div>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5">
+          <div class="text-xs text-slate-500 dark:text-slate-400">ความคืบหน้า</div>
+          <div class="flex items-baseline gap-2 mt-0.5">
+            <span id="kpi-percent" class="text-2xl font-bold">0%</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 mt-2 overflow-hidden">
+            <div id="kpi-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="col-span-2 sm:col-span-4 lg:col-span-1 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5">
+          <div class="text-xs text-slate-500 dark:text-slate-400 mb-1">สัดส่วนยุคเพลง</div>
+          <div id="kpi-eras" class="text-xs font-medium text-slate-700 dark:text-slate-300 leading-relaxed">-</div>
+        </div>
+      </div>
+
+      <!-- แถบกรองข้อมูล -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3 space-y-2.5">
+        <div class="flex flex-col lg:flex-row gap-2">
+          <div class="relative flex-1">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">🔎</span>
+            <input id="lib-search" type="text" oninput="renderLibraryTable()"
+              placeholder="ค้นหาชื่อเพลง, ศิลปิน, ยุค, หรือคำในโน้ต..."
+              class="w-full h-11 pl-10 pr-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-amber-500 outline-none text-sm" />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="lib-era-filter" onchange="renderLibraryTable()"
+              class="h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+              <option value="">ทุกยุคเพลง</option>
+              <option value="90s">90s</option>
+              <option value="2000s">2000s</option>
+              <option value="2010s">2010s</option>
+              <option value="2020s">2020s</option>
+            </select>
+
+            <select id="lib-date-filter" onchange="renderLibraryTable()"
+              class="h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+              <option value="">ทุกวันที่แกะ</option>
+            </select>
+
+            <select id="lib-sort" onchange="renderLibraryTable()"
+              class="h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+              <option value="sheet">ลำดับในชีต</option>
+              <option value="title">ชื่อเพลง (ก-ฮ / A-Z)</option>
+              <option value="artist">ศิลปิน (ก-ฮ / A-Z)</option>
+              <option value="era">ยุคเพลง</option>
+              <option value="dateDesc">วันที่แกะล่าสุด</option>
+            </select>
+
+            <button onclick="openSongModal(null)"
+              class="touch-btn px-4 h-11 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-sm flex items-center gap-1.5 transition shrink-0">
+              <span>+ เพิ่มเพลงใหม่</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ชิปกรองสถานะ -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button data-status="all" onclick="setLibStatusFilter('all')" class="lib-status-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition">ทั้งหมด</button>
+            <button data-status="done" onclick="setLibStatusFilter('done')" class="lib-status-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition">✅ แกะแล้ว</button>
+            <button data-status="pending" onclick="setLibStatusFilter('pending')" class="lib-status-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition">⏳ รอแกะ</button>
+            <button data-status="hasNotes" onclick="setLibStatusFilter('hasNotes')" class="lib-status-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition">📝 มีโน้ต</button>
+          </div>
+          <div id="lib-result-count" class="text-xs text-slate-500 dark:text-slate-400">แสดง 0 เพลง</div>
+        </div>
+      </div>
+
+      <!-- ตารางคล้าย Google Sheets -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto max-h-[68vh]">
+          <table class="sheet-table w-full text-left border-collapse min-w-[900px]">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
+                <th class="px-2.5 py-3 w-[84px] text-center">+ คิว</th>
+                <th class="px-3 py-3 w-[200px]">ชื่อเพลง</th>
+                <th class="px-3 py-3 w-[150px]">ศิลปิน</th>
+                <th class="px-2.5 py-3 w-[78px] text-center">แกะแล้ว</th>
+                <th class="px-2.5 py-3 w-[108px]">ยุคเพลง</th>
+                <th class="px-3 py-3">รายละเอียดการเล่น</th>
+                <th class="px-3 py-3 w-[112px]">วันที่แกะ</th>
+                <th class="px-2.5 py-3 w-[72px] text-center">แก้</th>
+              </tr>
+            </thead>
+            <tbody id="library-tbody" class="divide-y divide-slate-200/80 dark:divide-slate-800 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: แก้ไข / เพิ่มเพลงใหม่ ==================== -->
+  <div id="song-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="w-full max-w-4xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden my-auto max-h-[94vh] flex flex-col">
+      <!-- Header Modal -->
+      <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <h2 id="song-modal-title" class="text-base sm:text-lg font-bold">แก้ไขเพลง</h2>
+        <button onclick="closeSongModal()" class="w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-lg font-bold">✕</button>
+      </div>
+
+      <!-- Body Modal -->
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-4">
+        <input type="hidden" id="edit-song-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">ชื่อเพลง *</label>
+            <input id="edit-title" type="text" placeholder="เช่น คุกเข่า"
+              class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-amber-500 outline-none text-sm font-medium" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">ศิลปิน</label>
+            <input id="edit-artist" type="text" placeholder="เช่น Cocktail"
+              class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-amber-500 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">ยุคเพลง</label>
+            <select id="edit-era"
+              class="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm outline-none">
+              <option value="">(ไม่ระบุ)</option>
+              <option value="80s">80s</option>
+              <option value="90s">90s</option>
+              <option value="2000s">2000s</option>
+              <option value="2010s">2010s</option>
+              <option value="2020s">2020s</option>
+              <option value="ลูกทุ่ง/เพื่อชีวิต">ลูกทุ่ง/เพื่อชีวิต</option>
+              <option value="สากล">สากล</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">วันที่แกะ (dd/MM/yyyy)</label>
+            <div class="flex gap-1.5">
+              <input id="edit-date" type="text" placeholder="11/12/2026"
+                class="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm font-mono outline-none" />
+              <button type="button" onclick="fillTodayDate()"
+                class="px-3 h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold shrink-0">วันนี้</button>
+            </div>
+          </div>
+          <div class="sm:col-span-2 flex items-end pb-1">
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none h-11 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 w-full">
+              <input id="edit-done" type="checkbox" onchange="onModalDoneToggle()" class="w-5 h-5 accent-emerald-500 rounded" />
+              <span class="text-sm font-semibold">แกะแล้ว (TRUE)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- แถบปุ่มจิ้มสัญลักษณ์ด่วน + คู่มือ Beat-Block -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">รายละเอียดการเล่น (ฟอนต์ Monospace)</label>
+            <button type="button" onclick="toggleBeatGuide()"
+              class="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1">
+              <span>💡 คู่มือย่อ Beat-Block</span>
+            </button>
+          </div>
+
+          <!-- คู่มือย่อ Beat-Block -->
+          <div id="beat-guide-box" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-xs space-y-1.5">
+            <div class="font-bold text-amber-700 dark:text-amber-300">กฎ 4 ข้อ (1 ก้อน = 1 จังหวะ):</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono">
+              <div><span class="hl-bar">|</span> = เส้นกั้นห้อง (จังหวะ 1)</div>
+              <div><strong>เว้นวรรค</strong> = แบ่ง 1 จังหวะ</div>
+              <div><span class="hl-rest">0</span> = หยุด / เงียบ</div>
+              <div><strong>-</strong> = ลากเสียงเดิมค้างต่อ</div>
+            </div>
+            <div class="pt-1 text-slate-600 dark:text-slate-300">ตัวอย่าง: <code class="font-mono px-1.5 py-0.5 rounded bg-white/70 dark:bg-slate-950/70">IN [G] | 05. 6.2 1 6.1 |</code></div>
+          </div>
+
+          <!-- ปุ่มจิ้มสัญลักษณ์ด่วนสำหรับ iPad -->
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-2 space-y-1.5">
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="text-[10px] font-bold uppercase text-slate-400 px-1">จังหวะ:</span>
+              <button type="button" onclick="insertSymbol('| ')" class="sym-btn px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-mono text-xs font-bold">|</button>
+              <button type="button" onclick="insertSymbol('0')" class="sym-btn px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">0</button>
+              <button type="button" onclick="insertSymbol('-')" class="sym-btn px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">-</button>
+              <button type="button" onclick="insertSymbol(' ')" class="sym-btn px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold">เว้นวรรค</button>
+
+              <span class="text-[10px] font-bold uppercase text-slate-400 px-1 ml-1">ท่อน:</span>
+              <button type="button" onclick="insertSymbol('IN ')" class="sym-btn px-2 py-1.5 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-mono text-xs font-bold">IN</button>
+              <button type="button" onclick="insertSymbol('Solo ')" class="sym-btn px-2 py-1.5 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-mono text-xs font-bold">Solo</button>
+              <button type="button" onclick="insertSymbol('Hook ')" class="sym-btn px-2 py-1.5 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-mono text-xs font-bold">Hook</button>
+              <button type="button" onclick="insertSymbol('Lick ')" class="sym-btn px-2 py-1.5 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-mono text-xs font-bold">Lick</button>
+              <button type="button" onclick="insertSymbol('Out ')" class="sym-btn px-2 py-1.5 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-mono text-xs font-bold">Out</button>
+              <button type="button" onclick="insertSymbol('Bridge ')" class="sym-btn px-2 py-1.5 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 font-mono text-xs font-bold">Bridge</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1">
+              <span class="text-[10px] font-bold uppercase text-slate-400 px-1">คีย์:</span>
+              <button type="button" onclick="insertSymbol('[G] ')" class="sym-btn px-2 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-mono text-xs font-bold">[G]</button>
+              <button type="button" onclick="insertSymbol('[C] ')" class="sym-btn px-2 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-mono text-xs font-bold">[C]</button>
+              <button type="button" onclick="insertSymbol('[D] ')" class="sym-btn px-2 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-mono text-xs font-bold">[D]</button>
+              <button type="button" onclick="insertSymbol('[A] ')" class="sym-btn px-2 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-mono text-xs font-bold">[A]</button>
+              <button type="button" onclick="insertSymbol('[E] ')" class="sym-btn px-2 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-mono text-xs font-bold">[E]</button>
+              <button type="button" onclick="insertSymbol('[')" class="sym-btn px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">[</button>
+              <button type="button" onclick="insertSymbol(']')" class="sym-btn px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">]</button>
+
+              <span class="text-[10px] font-bold uppercase text-slate-400 px-1 ml-1">สัญลักษณ์:</span>
+              <button type="button" onclick="insertSymbol('↑')" class="sym-btn px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">↑</button>
+              <button type="button" onclick="insertSymbol('↓')" class="sym-btn px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">↓</button>
+              <button type="button" onclick="insertSymbol('→')" class="sym-btn px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">→</button>
+              <button type="button" onclick="insertSymbol('←')" class="sym-btn px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">←</button>
+              <button type="button" onclick="insertSymbol('\'')" class="sym-btn px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">'</button>
+              <button type="button" onclick="insertSymbol('.')" class="sym-btn px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">.</button>
+              <button type="button" onclick="insertSymbol('#')" class="sym-btn px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">#</button>
+              <button type="button" onclick="insertSymbol('*')" class="sym-btn px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">*</button>
+              <button type="button" onclick="insertSymbol('^')" class="sym-btn px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">^</button>
+              <button type="button" onclick="insertSymbol(' :: ')" class="sym-btn px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">::</button>
+              <button type="button" onclick="insertSymbol(' >> ')" class="sym-btn px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold">&gt;&gt;</button>
+            </div>
+          </div>
+
+          <textarea id="edit-details" rows="5" oninput="updateLivePreview()"
+            placeholder="พิมพ์โน้ตตัวเลข คอร์ด หรือ Beat-Block เช่น IN [G] | 05. 6.2 1 6.1 |"
+            class="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-amber-500 outline-none font-mono text-sm leading-relaxed"></textarea>
+        </div>
+
+        <!-- กล่อง Live Preview -->
+        <div>
+          <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">ตัวอย่างการแสดงผลบนเวที (Live Preview)</div>
+          <div id="edit-live-preview"
+            class="min-h-[60px] p-3.5 rounded-xl bg-slate-900 text-slate-100 border border-slate-800 font-mono text-sm leading-relaxed whitespace-pre-wrap break-words"></div>
+        </div>
+      </div>
+
+      <!-- Footer Modal -->
+      <div class="px-4 sm:px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0 bg-slate-50/70 dark:bg-slate-950/60">
+        <button id="btn-delete-song" type="button" onclick="deleteEditingSong()"
+          class="touch-btn px-4 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-semibold text-sm transition">
+          🗑 ลบเพลง
+        </button>
+        <div class="flex flex-wrap items-center gap-2 ml-auto">
+          <button type="button" onclick="closeSongModal()"
+            class="touch-btn px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium">ยกเลิก</button>
+          <button type="button" onclick="saveSongModal(true)"
+            class="touch-btn px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition">บันทึก + ส่งเข้าคิว</button>
+          <button type="button" onclick="saveSongModal(false)"
+            class="touch-btn px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">บันทึก</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: เพิ่มเพลงด่วน (บนเวที) ==================== -->
+  <div id="quick-add-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">+ เพิ่มเพลงด่วนเข้าคิว</h2>
+        <button onclick="closeQuickAddModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 font-bold">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">ชื่อเพลง *</label>
+          <input id="quick-title" type="text" placeholder="เช่น ลูกค้าขอเพลงใหม่..."
+            class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:border-emerald-500 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">ศิลปิน (ถ้าจำได้)</label>
+          <input id="quick-artist" type="text" placeholder="เช่น BodySlam"
+            class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">โน้ตสั้น ๆ / คีย์</label>
+          <textarea id="quick-details" rows="2" placeholder="เช่น Key G, Capo 2"
+            class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none font-mono text-sm"></textarea>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+          <input id="quick-save-lib" type="checkbox" checked class="w-4 h-4 accent-emerald-500" />
+          <span>บันทึกเข้าคลังเพลงถาวรด้วย (พร้อมส่งขึ้นชีตเมื่อซิงก์)</span>
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeQuickAddModal()" class="touch-btn px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">ยกเลิก</button>
+        <button onclick="submitQuickAdd()" class="touch-btn px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">เพิ่มเข้าคิวเลย</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: สุ่มเพลง ==================== -->
+  <div id="random-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">🎲 สุ่มเพลงจากคลัง</h2>
+        <button onclick="closeRandomSongModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 font-bold">✕</button>
+      </div>
+      <div class="flex gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl">
+        <button onclick="rollRandomSong('all')" class="flex-1 py-2 rounded-lg text-xs font-semibold hover:bg-white dark:hover:bg-slate-800 transition">ทั้งหมด</button>
+        <button onclick="rollRandomSong('done')" class="flex-1 py-2 rounded-lg text-xs font-semibold hover:bg-white dark:hover:bg-slate-800 transition">แกะแล้ว</button>
+        <button onclick="rollRandomSong('pending')" class="flex-1 py-2 rounded-lg text-xs font-semibold hover:bg-white dark:hover:bg-slate-800 transition">รอแกะ</button>
+      </div>
+      <div id="random-result-box" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 text-center space-y-1">
+        <div class="text-slate-400 text-sm">กดเลือกหมวดหมู่ด้านบนเพื่อสุ่ม</div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeRandomSongModal()" class="touch-btn px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm">ปิด</button>
+        <button id="btn-add-random" onclick="addRandomToQueue()" class="hidden touch-btn px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">+ เพิ่มเข้าคิว</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ตั้งค่า & ซิงก์ Google Sheets ==================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <h2 class="text-base sm:text-lg font-bold">⚙️ ตั้งค่าการเชื่อมต่อ &amp; ข้อมูล</h2>
+        <button onclick="closeSettingsModal()" class="w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 font-bold">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 text-sm">
+        <!-- เชื่อมต่อ Google Apps Script -->
+        <div class="space-y-3">
+          <h3 class="font-bold text-amber-600 dark:text-amber-400">1. เชื่อมต่อ Google Sheets (ซิงก์ 2 ทาง)</h3>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            วางโค้ด <code class="font-mono font-bold">Code.gs</code> ใน Google Sheets ของคุณที่เมนู
+            <strong>ส่วนขยาย &gt; Apps Script &gt; ทำให้ใช้งานได้ &gt; เว็บแอป</strong> แล้วนำ URL ที่ลงท้ายด้วย <code class="font-mono">/exec</code> มาวางด้านล่าง
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Google Apps Script Web App URL</label>
+            <input id="cfg-script-url" type="url" placeholder="https://script.google.com/macros/s/....../exec"
+              class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none font-mono text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">รหัสลับ Token (ไม่บังคับ — ต้องตรงกับใน Apps Script)</label>
+            <input id="cfg-token" type="password" placeholder="เว้นว่างได้หากไม่ได้ตั้ง"
+              class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 outline-none font-mono text-xs" />
+          </div>
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <input id="cfg-autosync" type="checkbox" class="w-4 h-4 accent-emerald-500" />
+            <span class="text-xs sm:text-sm font-medium">ส่งการเปลี่ยนแปลงขึ้นชีตอัตโนมัติหลังกดบันทึก (Auto-Push)</span>
+          </label>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="saveSettings()" class="touch-btn px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm">บันทึกการตั้งค่า</button>
+            <button onclick="testAndPull()" class="touch-btn px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm">ทดสอบ &amp; ดึงข้อมูลจากชีต</button>
+            <button onclick="pushPendingChanges(true)" class="touch-btn px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-xs sm:text-sm">ส่งรายการค้าง (Push)</button>
+          </div>
+          <div id="sync-status-detail" class="text-xs text-slate-500 dark:text-slate-400"></div>
+        </div>
+
+        <hr class="border-slate-200 dark:border-slate-800" />
+
+        <!-- สำรองข้อมูล / นำเข้า-ส่งออก CSV & JSON -->
+        <div class="space-y-3">
+          <h3 class="font-bold text-sky-600 dark:text-sky-400">2. นำเข้า / ส่งออก &amp; สำรองข้อมูลออฟไลน์</h3>
+          <div class="flex flex-wrap gap-2">
+            <label class="touch-btn px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 font-semibold text-xs sm:text-sm cursor-pointer inline-flex items-center">
+              <span>📥 นำเข้า CSV จาก Google Sheets</span>
+              <input type="file" accept=".csv,text/csv" onchange="importCSVFile(event)" class="hidden" />
+            </label>
+            <button onclick="exportCSV()" class="touch-btn px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-xs sm:text-sm">📤 ส่งออก CSV</button>
+            <button onclick="exportJSON()" class="touch-btn px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-xs sm:text-sm">💾 ส่งออก JSON สำรอง</button>
+          </div>
+        </div>
+
+        <hr class="border-slate-200 dark:border-slate-800" />
+
+        <!-- รีเซ็ตข้อมูลตัวอย่าง -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs text-slate-500 dark:text-slate-400">หากต้องการเริ่มทดลองใหม่ด้วยเพลงตัวอย่างจากชีตของคุณ</div>
+          <button onclick="resetToDemoData()" class="touch-btn px-4 py-2 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-semibold text-xs sm:text-sm">
+            รีเซ็ตกลับเป็นข้อมูลตัวอย่าง 20 เพลง
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] pointer-events-none"></div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. ข้อมูลตัวอย่าง 20 เพลงจริงจากชีต "รายชื่อเพลงและรายละเอียดการเล่น"
+    // =========================================================================
+    const DEMO_SONGS = [
+      { id: 's1', sheetRow: 8, title: 'โรคประจำตัว', artist: 'Clash', done: true, era: '2000s', details: '', doneDate: '11/12/2026' },
+      { id: 's2', sheetRow: 9, title: 'hotel california', artist: 'the eagles', done: true, era: '90s', details: "Intro เหมือนทาบ คาโป้ 7 แล้วเลย Key Em [Em B7 Dsus2 A9 C G Am7 B7]\nSolo [E] →3 56 6↑[1.5(1)] >[G] > 6 5# (676) 5↑5# [G] 123165#6 * 3 5↑ 1' 5354# [G] 531'↑ 1 1↓65↑1'5↓ 4 2↑ 1' 2↓ 1 17.1 [G] 12 3↑ 3↓ 212 3↑** 32 1 2↑35 2↑56 2↑↓ 1 2↑ [G] 2↑35 2↑56 * * 2↑212 1 2→ (3)→→ [G] 4↑ 2↑ 1 6. 5↑6 53 5↑ 1' (6 5# 5 4#) [C] 5↑ 5→1 21 2↑ 5 2↓ 121 2↑ 3456 2↑↓ 1 | 212↑ 5 5 2↓↑ | * 2↑↓16. 5↑ [E] [6↑(1) 1 *](321765# 5#') [E] 2↑*** (216) 216 5 32←12→35", doneDate: '11/12/2026' },
+      { id: 's3', sheetRow: 10, title: 'แพ้คำว่ารัก', artist: 'Calories Blah Blah', done: false, era: '2000s', details: 'ลอง', doneDate: '11/12/2026' },
+      { id: 's4', sheetRow: 11, title: 'ก็เคยสัญญา', artist: 'อัสนี วสันต์', done: true, era: '90s', details: 'IN [G] 5.6.216.1 >> Solo [E] 3.565 >> [D] 34 4↑', doneDate: '' },
+      { id: 's5', sheetRow: 12, title: 'ฉันอยู่ตรงนี้', artist: 'Blackhead', done: true, era: '90s', details: "In คอร์ดติด 5 [A] 5/6 5 2 1 คอร์ด-1 : : Solo [E] 323 (1'6') >>>>>> [G] ; 122334 >>>>", doneDate: '' },
+      { id: 's6', sheetRow: 13, title: 'อะไรก็ยอมเธอ', artist: 'โลโซ (Loso)', done: true, era: '90s', details: '(เล่นทั้งเพลง) In คอร์ดทาบ เกา นิ้วก้อยเกี่ยว คอร์ดE สไลด์ >> :เกา D C#m : > : : lick [C] : :Solo [G] (5.)6.7.12345 >>> [D] 5.6.1 6.2→> [C]3536 >> 56261>> : :', doneDate: '' },
+      { id: 's7', sheetRow: 14, title: 'ซมซาน', artist: 'โลโซ (Loso)', done: true, era: '90s', details: 'In ::lick1 picking [C] 15. , 75. , 15. , 26. :: lick2 picking เกี่ยวสาย คอร์ดทาบ ฟอร์ม E (สาย432)', doneDate: '' },
+      { id: 's8', sheetRow: 15, title: 'คุกเข่า', artist: 'Cocktail', done: true, era: '2010s', details: "in [C] (671') 7 6 4 (23) 2 1 7.1 : : : Hook Lick [A] (441'*41')* > 331'*31 661' 6 2→← 1 : : : Lick instru [C] (5.* 1 5.* 2 5.* 1 5.)>>> {5#} >> : : Lick V2 [C] สาย1,2 > สาย 2,3 : : : Solo [C] 2↑ 5 2↓ 1 5↑↓ 44 33 22 1 7.1 2↑↓1 > [G] pen ↓ [D] pen↑ [C] pen 23>>[G] 5↑65> 5# >> Octave 2 33 55 33 2 > [A] (6.23*6.)** สลับ6. (5321) 7.6.", doneDate: '11/12/2026' },
+      { id: 's9', sheetRow: 16, title: 'เจ้าสาวที่กลัวฝน', artist: 'เรวัต พุทธินันทน์', done: true, era: '90s', details: "In [C] 561 ([A] 6→1 13'7) : : Solo + 3key", doneDate: '' },
+      { id: 's10', sheetRow: 17, title: 'ใจเหลือเหลือ', artist: 'Dr.Fuu', done: true, era: '2000s', details: 'In [D]1 23 6 : : Ins [G]2↑ 1 : : Solo [G] [C]', doneDate: '' },
+      { id: 's11', sheetRow: 18, title: 'สองรัก', artist: 'Zeal', done: true, era: '2000s', details: 'in [E] [G] 2→651 2 53 : : Solo [C] 5.317 2↑↓ 3↑↓ [G] 4 6.6. 6. 5#. 6#. 1 4 3↑↓ > [G]Hybrid /x,top5/ x=2,1,7,6,5,6,7,1>[E]Hybrid /x,top6/ x=21767123 > สาย2 slide 5 ←6.→ 1←5.→6.> Octave กัดเสียง ( สาย2กับ3) 4 5 5# 6# 1(ห่างกัน เริ่มF,2,1,2,2)', doneDate: '11/12/2026' },
+      { id: 's12', sheetRow: 19, title: 'คู่กัด', artist: 'เบิร์ด ธงไชย', done: true, era: '90s', details: 'In [G] : : Solo [C]', doneDate: '' },
+      { id: 's13', sheetRow: 20, title: 'ดวงดาวแห่งรัก', artist: 'Dr.Fuu', done: false, era: '2000s', details: 'In [G] 3-4-5', doneDate: '' },
+      { id: 's14', sheetRow: 21, title: 'ก่อนตาย', artist: 'Big Ass', done: true, era: '2000s', details: 'In [G] 3151 วน :: picking ตามคอร์ด : : Solo[A] penta 653212345(6,7) :I >> [D] penta 32 >> [C] 53134313 :I >> 5↑↑7↑ :: Bridge', doneDate: '11/12/2026' },
+      { id: 's15', sheetRow: 22, title: 'เธอปันใจ', artist: 'อัสนี-วสันต์', done: true, era: '90s', details: "In [G] 5.-- 5#. 3 21 ---- 34 1' 23 1' 12 5 7.1 35'6'5' : : Solo [G] melody Verse >>> ไล่ scale triplet เริ่ม Root [A]>[G] : : Out [G] 1'1'1' 666 5544 >>[C] 1(6.6.) 1 1(5.5.) (5.4) 4 3 2 5", doneDate: '11/12/2026' },
+      { id: 's16', sheetRow: 23, title: 'คำยินดี', artist: 'Klear', done: true, era: '2010s', details: 'in เกา คอร์ด [A] : : Solo [G] 2↑** * 2', doneDate: '11/12/2026' },
+      { id: 's17', sheetRow: 24, title: 'ใจเย็น', artist: 'Pancake', done: true, era: '2000s', details: "instru [G] 53>> 1'6 >> 2", doneDate: '11/12/2026' },
+      { id: 's18', sheetRow: 25, title: 'ชาวนากับงู', artist: 'ฟลาย (Fly)', done: true, era: '90s', details: 'lick [G] 2↑ 3** : : lick hook Octave 2 3 4# > 6 7 1 : : Solo Octave 6 7 1 2 * +1octave * > [G] 5↑6** ถอยลง1เฟส! 2↑3 >>[C] {73} : : Lick hook 2', doneDate: '11/12/2026' },
+      { id: 's19', sheetRow: 26, title: 'จะรักหรือจะร้าย', artist: 'Klear', done: true, era: '2000s', details: "Solo [G] {341 7p53 [E] 2'1'571'1'}* >> 2'1'5 2'3'3' 3↑3 1→1 1'75****", doneDate: '11/12/2026' },
+      { id: 's20', sheetRow: 27, title: 'ฤดูที่ฉันเหงา', artist: 'Flure (ฟลัวร์)', done: false, era: '2010s', details: "IN Octave 5 6 3' 7 2' 1'6", doneDate: '' },
+    ];
+
+    const STORAGE_KEY = 'stagesheet_v1';
+
+    // =========================================================================
+    // 2. State หลักของแอป
+    // =========================================================================
+    let state = {
+      songs: [],
+      queueIds: [],
+      playedToday: [],
+      pendingOps: [], // { type: 'upsert'|'delete', song?, sheetRow?, prevTitle? }
+      settings: {
+        scriptUrl: '',
+        token: '',
+        autoSync: true,
+        theme: 'dark',
+        fontSize: 15,
+        cols: 1,
+        stageLocked: true,
+        demoBannerDismissed: false,
+      }
+    };
+
+    let currentMode = 'stage'; // 'stage' | 'library'
+    let libStatusFilter = 'all';
+    let quickPickTab = 'done';
+    let currentRandomSongId = null;
+    let wakeLockSentinel = null;
+    let draggedQueueId = null;
+    let multiMatchCache = []; // สำหรับโหมดพิมพ์คั่นด้วย ,
+
+    // =========================================================================
+    // 3. LocalStorage Load / Save & Utility
+    // =========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.songs = Array.isArray(parsed.songs) && parsed.songs.length ? parsed.songs : structuredClone(DEMO_SONGS);
+          state.queueIds = Array.isArray(parsed.queueIds) ? parsed.queueIds : [];
+          state.playedToday = Array.isArray(parsed.playedToday) ? parsed.playedToday : [];
+          state.pendingOps = Array.isArray(parsed.pendingOps) ? parsed.pendingOps : [];
+          state.settings = Object.assign({
+            scriptUrl: '',
+            token: '',
+            autoSync: true,
+            theme: 'dark',
+            fontSize: 15,
+            cols: 1,
+            stageLocked: true,
+            demoBannerDismissed: false,
+          }, parsed.settings || {});
+        } else {
+          state.songs = structuredClone(DEMO_SONGS);
+        }
+      } catch (e) {
+        console.error('loadState error', e);
+        state.songs = structuredClone(DEMO_SONGS);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('saveState error', e);
+        showToast('บันทึกในเครื่องไม่สำเร็จ พื้นที่อาจเต็ม', 'error');
+      }
+    }
+
+    function genId() {
+      return 's_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function todayDDMMYYYY() {
+      const d = new Date();
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Syntax Highlight สำหรับช่องรายละเอียดการเล่น (escape HTML ก่อนเสมอ)
+    function highlightNotes(raw) {
+      if (!raw || !String(raw).trim()) {
+        return '<span class="text-slate-400 italic font-sans text-xs">(ยังไม่มีโน้ต)</span>';
+      }
+      let safe = escapeHtml(raw);
+
+      // 1. คอร์ดในวงเล็บเหลี่ยม เช่น [G], [Em B7 Dsus2]
+      safe = safe.replace(/\[([^\]]+)\]/g, '<span class="hl-chord">[$1]</span>');
+
+      // 2. เส้นกั้นห้อง |
+      safe = safe.replace(/\|/g, '<span class="hl-bar">|</span>');
+
+      // 3. ชื่อท่อน (ไม่ให้ไปโดนแท็ก HTML)
+      safe = safe.replace(/(?<![A-Za-z>])(Intro|IN|In|Solo|Hook|Lick|Ins|instru|Out|Bridge|End)(?![A-Za-z<])/g, '<span class="hl-section">$1</span>');
+
+      // 4. ตัวหยุด 0 ใน Beat-Block (นำหน้ากลุ่มตัวเลขหรืออยู่เดี่ยว)
+      safe = safe.replace(/(^|\s)(0)(?=[0-7\s.,\-^'↑↓]|$)/g, '$1<span class="hl-rest">$2</span>');
+
+      // 5. คำแจ้งเตือนอย่าง ลอง / ว่าง
+      safe = safe.replace(/(^|\s)(ลอง|ว่าง)(?=\s|$)/g, '$1<span class="hl-note-flag">$2</span>');
+
+      return safe;
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        warn: 'bg-amber-500 text-slate-950 border-amber-400',
+        error: 'bg-rose-600 text-white border-rose-500',
+      };
+      box.innerHTML = `<div class="toast-enter pointer-events-auto px-4 py-2.5 rounded-2xl border shadow-xl text-sm font-semibold whitespace-nowrap ${colors[type] || colors.info}">${escapeHtml(msg)}</div>`;
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { box.innerHTML = ''; }, 2600);
+    }
+
+    // =========================================================================
+    // 4. Theme, Mode Switch, Wake Lock, Demo Banner
+    // =========================================================================
+    function applyTheme() {
+      const isDark = state.settings.theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('theme-icon').textContent = isDark ? '🌙' : '☀️';
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0f172a' : '#f1f5f9');
+    }
+
+    function toggleTheme() {
+      state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      const isStage = mode === 'stage';
+      document.getElementById('view-stage').classList.toggle('hidden', !isStage);
+      document.getElementById('view-library').classList.toggle('hidden', isStage);
+
+      const activeClass = 'bg-amber-500 text-slate-950 shadow-sm';
+      const inactiveClass = 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800';
+      document.getElementById('tab-stage').className = `touch-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-all ${isStage ? activeClass : inactiveClass}`;
+      document.getElementById('tab-library').className = `touch-btn flex-1 sm:flex-none px-4 py-2 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-all ${!isStage ? activeClass : inactiveClass}`;
+
+      if (isStage) {
+        renderQueue();
+      } else {
+        renderLibraryKPIs();
+        populateDateFilter();
+        renderLibraryTable();
+      }
+    }
+
+    function updateDemoBanner() {
+      const show = !state.settings.scriptUrl && !state.settings.demoBannerDismissed;
+      document.getElementById('demo-banner').classList.toggle('hidden', !show);
+    }
+
+    function dismissDemoBanner() {
+      state.settings.demoBannerDismissed = true;
+      saveState();
+      updateDemoBanner();
+    }
+
+    async function toggleWakeLock() {
+      const btn = document.getElementById('btn-wakelock');
+      if (!('wakeLock' in navigator)) {
+        showToast('เบราว์เซอร์นี้ไม่รองรับคำสั่งกันจอดับ (ตั้งค่าที่ iPad ได้)', 'warn');
+        return;
+      }
+      try {
+        if (wakeLockSentinel) {
+          await wakeLockSentinel.release();
+          wakeLockSentinel = null;
+          btn.classList.remove('border-amber-500', 'bg-amber-500/15', 'text-amber-600', 'dark:text-amber-300');
+          showToast('ปิดโหมดกันจอดับแล้ว');
+        } else {
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          btn.classList.add('border-amber-500', 'bg-amber-500/15', 'text-amber-600', 'dark:text-amber-300');
+          showToast('เปิดโหมดกันจอดับแล้ว ☀️', 'success');
+          wakeLockSentinel.addEventListener('release', () => {
+            wakeLockSentinel = null;
+            btn.classList.remove('border-amber-500', 'bg-amber-500/15', 'text-amber-600', 'dark:text-amber-300');
+          });
+        }
+      } catch (e) {
+        showToast('ไม่สามารถเปิดโหมดกันจอดับได้', 'warn');
+      }
+    }
+
+    // =========================================================================
+    // 5. โหมดขึ้นเวที (Live Queue)
+    // =========================================================================
+    function updateSyncIndicator() {
+      const dot = document.getElementById('sync-dot');
+      const badge = document.getElementById('sync-pending-badge');
+      const pendingCount = state.pendingOps.length;
+
+      if (!state.settings.scriptUrl) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0';
+        badge.classList.add('hidden');
+      } else if (pendingCount > 0) {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0';
+        badge.textContent = pendingCount;
+        badge.classList.remove('hidden');
+      } else {
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0';
+        badge.classList.add('hidden');
+      }
+    }
+
+    function updateStageControlsUI() {
+      const locked = state.settings.stageLocked;
+      const lockBtn = document.getElementById('btn-stage-lock');
+      document.getElementById('stage-lock-icon').textContent = locked ? '🔒' : '🔓';
+      document.getElementById('stage-lock-text').textContent = locked ? 'ล็อกกันมือโดน' : 'ปลดล็อกแก้ไขได้';
+      lockBtn.className = locked
+        ? 'touch-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5 transition'
+        : 'touch-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center gap-1.5 transition';
+
+      document.getElementById('note-font-label').textContent = `${state.settings.fontSize}px`;
+
+      const isSingle = state.settings.cols === 1;
+      document.getElementById('btn-col-1').className = `touch-btn px-3 py-2 text-xs sm:text-sm font-medium transition ${isSingle ? 'bg-amber-500 text-slate-950 font-bold' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}`;
+      document.getElementById('btn-col-multi').className = `touch-btn px-3 py-2 text-xs sm:text-sm font-medium transition ${!isSingle ? 'bg-amber-500 text-slate-950 font-bold' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}`;
+
+      document.getElementById('btn-clear-queue').classList.toggle('opacity-40', state.queueIds.length === 0);
+      document.getElementById('queue-badge').textContent = state.queueIds.length;
+    }
+
+    function toggleStageLock() {
+      state.settings.stageLocked = !state.settings.stageLocked;
+      saveState();
+      renderQueue();
+      showToast(state.settings.stageLocked ? '🔒 ล็อกกันมือโดนแล้ว' : '🔓 ปลดล็อกแล้ว (แก้ไขได้)');
+    }
+
+    function changeNoteFontSize(delta) {
+      state.settings.fontSize = Math.min(28, Math.max(12, state.settings.fontSize + delta));
+      saveState();
+      renderQueue();
+    }
+
+    function setQueueCols(cols) {
+      state.settings.cols = cols;
+      saveState();
+      renderQueue();
+    }
+
+    function addToQueue(songId, toTop = false) {
+      if (state.queueIds.includes(songId)) {
+        // เลื่อนมาข้างหน้าถ้ามีอยู่แล้ว
+        state.queueIds = state.queueIds.filter(id => id !== songId);
+        state.queueIds.unshift(songId);
+        showToast('เลื่อนเพลงมาไว้ลำดับที่ 1 แล้ว');
+      } else {
+        if (toTop) state.queueIds.unshift(songId);
+        else state.queueIds.push(songId);
+        const s = state.songs.find(x => x.id === songId);
+        showToast(`เพิ่ม "${s ? s.title : ''}" เข้าคิวแล้ว`, 'success');
+      }
+      saveState();
+      renderQueue();
+    }
+
+    function addDemoQueue3() {
+      const queries = ['hotel', 'คุกเข่า', 'โรคประจำตัว'];
+      const ids = [];
+      queries.forEach(q => {
+        const hit = state.songs.find(s => s.title.toLowerCase().includes(q.toLowerCase()));
+        if (hit && !state.queueIds.includes(hit.id)) ids.push(hit.id);
+      });
+      state.queueIds.push(...ids);
+      saveState();
+      renderQueue();
+      showToast(`เพิ่มตัวอย่าง ${ids.length} เพลงเข้าคิวแล้ว`, 'success');
+    }
+
+    function moveQueueItem(songId, dir) {
+      const idx = state.queueIds.indexOf(songId);
+      if (idx === -1) return;
+      const target = idx + dir;
+      if (target < 0 || target >= state.queueIds.length) return;
+      const tmp = state.queueIds[idx];
+      state.queueIds[idx] = state.queueIds[target];
+      state.queueIds[target] = tmp;
+      saveState();
+      renderQueue();
+    }
+
+    function markSongPlayed(songId) {
+      const song = state.songs.find(s => s.id === songId);
+      state.queueIds = state.queueIds.filter(id => id !== songId);
+      if (song) {
+        const timeStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+        state.playedToday.unshift({ id: song.id, title: song.title, artist: song.artist, time: timeStr });
+        showToast(`✓ เล่นจบ "${song.title}"`, 'success');
+      }
+      saveState();
+      renderQueue();
+    }
+
+    function restorePlayedSong(index) {
+      const item = state.playedToday[index];
+      if (!item) return;
+      state.playedToday.splice(index, 1);
+      if (state.songs.some(s => s.id === item.id) && !state.queueIds.includes(item.id)) {
+        state.queueIds.push(item.id);
+      }
+      saveState();
+      renderQueue();
+      showToast(`ดึง "${item.title}" กลับเข้าคิวแล้ว`);
+    }
+
+    function clearPlayedToday() {
+      if (!confirm('ล้างรายการเพลงที่เล่นไปแล้วคืนนี้ทั้งหมด?')) return;
+      state.playedToday = [];
+      saveState();
+      renderQueue();
+    }
+
+    function togglePlayedTodayPanel() {
+      const body = document.getElementById('played-today-body');
+      const arrow = document.getElementById('played-today-arrow');
+      const isHidden = body.classList.toggle('hidden');
+      arrow.textContent = isHidden ? '▼' : '▲';
+    }
+
+    function clearQueue() {
+      if (state.queueIds.length === 0) return;
+      if (!confirm(`ล้างคิวทั้ง ${state.queueIds.length} เพลงออกจากหน้าเวที?\n(เพลงทั้งหมดยังอยู่ในคลังเพลงตามปกติ)`)) return;
+      state.queueIds = [];
+      saveState();
+      renderQueue();
+      showToast('ล้างคิวเพลงแล้ว');
+    }
+
+    function setQuickPickTab(tab) {
+      quickPickTab = tab;
+      renderQuickPick();
+    }
+
+    function renderQuickPick() {
+      const doneBtn = document.getElementById('quick-tab-done');
+      const allBtn = document.getElementById('quick-tab-all');
+      doneBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${quickPickTab === 'done' ? 'bg-white dark:bg-slate-800 shadow-sm text-amber-600 dark:text-amber-400' : 'text-slate-500'}`;
+      allBtn.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${quickPickTab === 'all' ? 'bg-white dark:bg-slate-800 shadow-sm text-amber-600 dark:text-amber-400' : 'text-slate-500'}`;
+
+      let list = [...state.songs];
+      if (quickPickTab === 'done') {
+        list = list.filter(s => s.done).sort((a, b) => parseDateDMY(b.doneDate) - parseDateDMY(a.doneDate));
+      }
+      list = list.slice(0, 12);
+
+      document.getElementById('quick-pick-grid').innerHTML = list.map(s => `
+        <button onclick="addToQueue('${s.id}')"
+          class="text-left p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500/60 transition flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-semibold text-sm truncate">${escapeHtml(s.title)}</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(s.artist || '-')} ${s.era ? `· ${escapeHtml(s.era)}` : ''}</div>
+          </div>
+          <span class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xs font-bold">+ คิว</span>
+        </button>
+      `).join('');
+    }
+
+    function renderQueue() {
+      updateStageControlsUI();
+      const container = document.getElementById('queue-container');
+      const emptyEl = document.getElementById('queue-empty-state');
+
+      // กรอง id ที่ไม่มีอยู่จริงออก
+      state.queueIds = state.queueIds.filter(id => state.songs.some(s => s.id === id));
+
+      if (state.queueIds.length === 0) {
+        container.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        renderQuickPick();
+      } else {
+        emptyEl.classList.add('hidden');
+        container.className = state.settings.cols === 1
+          ? 'grid grid-cols-1 gap-3.5'
+          : 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5';
+
+        const locked = state.settings.stageLocked;
+        container.innerHTML = state.queueIds.map((id, idx) => {
+          const s = state.songs.find(x => x.id === id);
+          if (!s) return '';
+          return `
+            <article draggable="true" data-qid="${s.id}"
+              ondragstart="onQueueDragStart(event, '${s.id}')"
+              ondragover="onQueueDragOver(event)"
+              ondragleave="onQueueDragLeave(event)"
+              ondrop="onQueueDrop(event, '${s.id}')"
+              ondragend="onQueueDragEnd(event)"
+              class="rounded-3xl bg-white dark:bg-stage-card border border-slate-200 dark:border-slate-800 shadow-sm hover:border-amber-500/40 transition flex flex-col overflow-hidden">
+              <!-- Card Header -->
+              <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800/80 flex items-start justify-between gap-2 bg-slate-50/70 dark:bg-slate-900/60">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <span class="shrink-0 mt-0.5 w-8 h-8 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm flex items-center justify-center">#${idx + 1}</span>
+                  <div class="min-w-0">
+                    <h3 class="text-lg sm:text-xl font-bold leading-snug break-words">${escapeHtml(s.title)}</h3>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-xs">
+                      <span class="text-slate-600 dark:text-slate-300 font-medium">${escapeHtml(s.artist || 'ไม่ระบุศิลปิน')}</span>
+                      ${s.era ? `<span class="px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">${escapeHtml(s.era)}</span>` : ''}
+                      <span class="px-2 py-0.5 rounded-full font-semibold ${s.done ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}">
+                        ${s.done ? '✓ แกะแล้ว' : '⏳ รอแกะ'}
+                      </span>
+                      ${s.doneDate ? `<span class="text-slate-400 font-mono">${escapeHtml(s.doneDate)}</span>` : ''}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card Notes Body -->
+              <div class="p-4 flex-1 font-mono leading-relaxed whitespace-pre-wrap break-words" style="font-size: ${state.settings.fontSize}px;">${highlightNotes(s.details)}</div>
+
+              <!-- Card Footer Actions -->
+              <div class="px-3 py-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/50 dark:bg-slate-950/40">
+                <div class="flex items-center gap-1">
+                  <button onclick="moveQueueItem('${s.id}', -1)" ${idx === 0 ? 'disabled' : ''} title="เลื่อนขึ้น"
+                    class="touch-btn w-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 text-sm font-bold">▲</button>
+                  <button onclick="moveQueueItem('${s.id}', 1)" ${idx === state.queueIds.length - 1 ? 'disabled' : ''} title="เลื่อนลง"
+                    class="touch-btn w-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30 text-sm font-bold">▼</button>
+                  ${!locked ? `
+                    <button onclick="openSongModal('${s.id}')"
+                      class="touch-btn px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-amber-500 text-xs font-semibold">✏️ แก้ไข</button>
+                  ` : ''}
+                </div>
+                <button onclick="markSongPlayed('${s.id}')"
+                  class="touch-btn px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 transition">
+                  <span>✓ เล่นจบ</span>
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // Played today panel
+      const playedWrap = document.getElementById('played-today-wrapper');
+      const playedList = document.getElementById('played-today-list');
+      document.getElementById('played-today-count').textContent = state.playedToday.length;
+      if (state.playedToday.length === 0) {
+        playedWrap.classList.add('hidden');
+      } else {
+        playedWrap.classList.remove('hidden');
+        playedList.innerHTML = state.playedToday.map((p, idx) => `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800 text-xs sm:text-sm">
+            <div class="min-w-0 truncate">
+              <span class="font-mono text-slate-400 mr-2">${escapeHtml(p.time)}</span>
+              <span class="font-semibold">${escapeHtml(p.title)}</span>
+              <span class="text-slate-500 ml-1">${escapeHtml(p.artist || '')}</span>
+            </div>
+            <button onclick="restorePlayedSong(${idx})" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300 font-semibold text-xs">กู้คืน</button>
+          </div>
+        `).join('');
+      }
+    }
+
+    // Drag & Drop คิว
+    function onQueueDragStart(e, id) {
+      draggedQueueId = id;
+      e.currentTarget.classList.add('dragging-card');
+      e.dataTransfer.effectAllowed = 'move';
+    }
+    function onQueueDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over-card');
+    }
+    function onQueueDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over-card');
+    }
+    function onQueueDrop(e, targetId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over-card');
+      if (!draggedQueueId || draggedQueueId === targetId) return;
+      const fromIdx = state.queueIds.indexOf(draggedQueueId);
+      const toIdx = state.queueIds.indexOf(targetId);
+      if (fromIdx === -1 || toIdx === -1) return;
+      state.queueIds.splice(fromIdx, 1);
+      state.queueIds.splice(toIdx, 0, draggedQueueId);
+      saveState();
+      renderQueue();
+    }
+    function onQueueDragEnd(e) {
+      e.currentTarget.classList.remove('dragging-card');
+      draggedQueueId = null;
+    }
+
+    // =========================================================================
+    // 6. ช่องค้นหาอัจฉริยะบนเวที (พิมพ์เดี่ยว & คั่นด้วย ,)
+    // =========================================================================
+    function matchSongs(query) {
+      const q = query.trim().toLowerCase();
+      if (!q) return [];
+      return state.songs.filter(s =>
+        (s.title || '').toLowerCase().includes(q) ||
+        (s.artist || '').toLowerCase().includes(q) ||
+        (s.era || '').toLowerCase().includes(q) ||
+        (s.details || '').toLowerCase().includes(q)
+      );
+    }
+
+    function clearStageSearch() {
+      const input = document.getElementById('stage-search');
+      input.value = '';
+      document.getElementById('stage-search-clear').classList.add('hidden');
+      document.getElementById('stage-search-dropdown').classList.add('hidden');
+      multiMatchCache = [];
+      input.focus();
+    }
+
+    function renderStageSearchDropdown() {
+      const input = document.getElementById('stage-search');
+      const raw = input.value;
+      const dropdown = document.getElementById('stage-search-dropdown');
+      const clearBtn = document.getElementById('stage-search-clear');
+
+      clearBtn.classList.toggle('hidden', !raw);
+      if (!raw.trim()) {
+        dropdown.classList.add('hidden');
+        multiMatchCache = [];
+        return;
+      }
+
+      // โหมดพิมพ์หลายเพลงคั่นด้วยลูกน้ำ (,)
+      if (raw.includes(',')) {
+        const terms = raw.split(',').map(t => t.trim()).filter(Boolean);
+        multiMatchCache = terms.map(term => {
+          const hits = matchSongs(term);
+          return { term, song: hits[0] || null, count: hits.length };
+        });
+        const matchedSongs = multiMatchCache.filter(m => m.song);
+        const rowsHtml = multiMatchCache.map(m => {
+          if (m.song) {
+            return `
+              <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-sm">
+                <div class="min-w-0">
+                  <span class="text-xs text-slate-400 mr-1.5">"${escapeHtml(m.term)}" →</span>
+                  <span class="font-bold">${escapeHtml(m.song.title)}</span>
+                  <span class="text-xs text-slate-500 ml-1">${escapeHtml(m.song.artist || '')}</span>
+                </div>
+                <span class="text-xs text-emerald-500 font-bold shrink-0">✓ พบ</span>
+              </div>
+            `;
+          }
+          return `
+            <div class="px-4 py-2.5 flex items-center justify-between gap-2 text-sm bg-rose-500/5">
+              <div class="text-rose-500">"${escapeHtml(m.term)}" — ไม่พบในคลัง</div>
+            </div>
+          `;
+        }).join('');
+
+        dropdown.innerHTML = `
+          <div class="p-3 bg-amber-500/10 flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-amber-700 dark:text-amber-300">โหมดเพิ่มหลายเพลงพร้อมกัน (${matchedSongs.length}/${terms.length} เพลง)</span>
+            <button onclick="addAllMultiMatched()" ${matchedSongs.length === 0 ? 'disabled' : ''}
+              class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-bold text-xs">
+              + เพิ่มทั้งหมดเข้าคิว (${matchedSongs.length} เพลง)
+            </button>
+          </div>
+          ${rowsHtml}
+        `;
+        dropdown.classList.remove('hidden');
+        return;
+      }
+
+      // โหมดพิมพ์ทีละเพลง
+      multiMatchCache = [];
+      const hits = matchSongs(raw).slice(0, 12);
+      if (hits.length === 0) {
+        dropdown.innerHTML = `
+          <div class="p-4 text-center text-sm text-slate-500 dark:text-slate-400">
+            ไม่พบเพลงที่ตรงกับ "${escapeHtml(raw)}"
+            <div class="mt-2">
+              <button onclick="openQuickAddWithTitle('${escapeHtml(raw)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">+ จดเป็นเพลงด่วน</button>
+            </div>
+          </div>
+        `;
+      } else {
+        dropdown.innerHTML = hits.map(s => {
+          const inQueue = state.queueIds.includes(s.id);
+          return `
+            <div class="px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/80 flex items-center justify-between gap-3 cursor-pointer"
+              onclick="selectSearchSong('${s.id}')">
+              <div class="min-w-0">
+                <div class="font-bold text-sm truncate">${escapeHtml(s.title)}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  ${escapeHtml(s.artist || '-')} ${s.era ? `· ${escapeHtml(s.era)}` : ''} · ${s.done ? 'แกะแล้ว' : 'รอแกะ'}
+                </div>
+              </div>
+              <button type="button" onclick="event.stopPropagation(); selectSearchSong('${s.id}')"
+                class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ${inQueue ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300' : 'bg-amber-500 text-slate-950'}">
+                ${inQueue ? 'อยู่บนคิว' : '+ คิว'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+      dropdown.classList.remove('hidden');
+    }
+
+    function selectSearchSong(songId) {
+      addToQueue(songId, true);
+      clearStageSearch();
+    }
+
+    function addAllMultiMatched() {
+      const matched = multiMatchCache.filter(m => m.song);
+      if (matched.length === 0) return;
+      // ใส่ตามลำดับที่พิมพ์ไว้ด้านบนสุด
+      const idsToAdd = [...new Set(matched.map(m => m.song.id))];
+      idsToAdd.reverse().forEach(id => {
+        state.queueIds = state.queueIds.filter(x => x !== id);
+        state.queueIds.unshift(id);
+      });
+      saveState();
+      renderQueue();
+      clearStageSearch();
+      showToast(`เพิ่ม ${idsToAdd.length} เพลงเข้าคิวพร้อมกันแล้ว!`, 'success');
+    }
+
+    // Event listeners สำหรับช่องค้นหาบนเวที
+    const stageSearchInput = document.getElementById('stage-search');
+    stageSearchInput.addEventListener('input', renderStageSearchDropdown);
+    stageSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const raw = stageSearchInput.value.trim();
+        if (!raw) return;
+        if (raw.includes(',')) {
+          addAllMultiMatched();
+        } else {
+          const hits = matchSongs(raw);
+          if (hits[0]) selectSearchSong(hits[0].id);
+        }
+      } else if (e.key === 'Escape') {
+        clearStageSearch();
+      }
+    });
+
+    // ปิด dropdown เมื่อคลิกข้างนอก
+    document.addEventListener('click', (e) => {
+      const dropdown = document.getElementById('stage-search-dropdown');
+      const searchBox = document.getElementById('stage-search');
+      if (!dropdown.contains(e.target) && e.target !== searchBox) {
+        dropdown.classList.add('hidden');
+      }
+    });
+
+    // =========================================================================
+    // 7. โหมดคลังเพลง (Sheets View)
+    // =========================================================================
+    function parseDateDMY(str) {
+      if (!str) return 0;
+      const parts = String(str).trim().split('/');
+      if (parts.length !== 3) return 0;
+      const d = Number(parts[0]), m = Number(parts[1]), y = Number(parts[2]);
+      if (!d || !m || !y) return 0;
+      return new Date(y, m - 1, d).getTime();
+    }
+
+    function renderLibraryKPIs() {
+      const total = state.songs.length;
+      const done = state.songs.filter(s => s.done).length;
+      const pending = total - done;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-done').textContent = done;
+      document.getElementById('kpi-pending').textContent = pending;
+      document.getElementById('kpi-percent').textContent = `${pct}%`;
+      document.getElementById('kpi-progress-bar').style.width = `${pct}%`;
+
+      const eraCount = {};
+      state.songs.forEach(s => {
+        const key = s.era || 'อื่นๆ';
+        eraCount[key] = (eraCount[key] || 0) + 1;
+      });
+      const order = ['90s', '2000s', '2010s', '2020s'];
+      const parts = order.filter(k => eraCount[k]).map(k => `${k}: <strong>${eraCount[k]}</strong>`);
+      document.getElementById('kpi-eras').innerHTML = parts.length ? parts.join(' · ') : '-';
+    }
+
+    function populateDateFilter() {
+      const select = document.getElementById('lib-date-filter');
+      const prev = select.value;
+      const dates = [...new Set(state.songs.map(s => (s.doneDate || '').trim()).filter(Boolean))]
+        .sort((a, b) => parseDateDMY(b) - parseDateDMY(a));
+      select.innerHTML = `<option value="">ทุกวันที่แกะ</option>` +
+        dates.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      if (dates.includes(prev)) select.value = prev;
+    }
+
+    function setLibStatusFilter(status) {
+      libStatusFilter = status;
+      document.querySelectorAll('.lib-status-chip').forEach(btn => {
+        const active = btn.dataset.status === status;
+        btn.className = `lib-status-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+          active
+            ? 'bg-amber-500 text-slate-950 border-amber-500'
+            : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+        }`;
+      });
+      renderLibraryTable();
+    }
+
+    function renderLibraryTable() {
+      const q = (document.getElementById('lib-search').value || '').trim().toLowerCase();
+      const era = document.getElementById('lib-era-filter').value;
+      const dateFilter = document.getElementById('lib-date-filter').value;
+      const sortBy = document.getElementById('lib-sort').value;
+
+      let rows = state.songs.filter(s => {
+        if (libStatusFilter === 'done' && !s.done) return false;
+        if (libStatusFilter === 'pending' && s.done) return false;
+        if (libStatusFilter === 'hasNotes' && !(s.details || '').trim()) return false;
+        if (era && s.era !== era) return false;
+        if (dateFilter && s.doneDate !== dateFilter) return false;
+        if (q) {
+          const hay = `${s.title} ${s.artist} ${s.era} ${s.details}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (sortBy === 'title') rows.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'th'));
+      else if (sortBy === 'artist') rows.sort((a, b) => (a.artist || '').localeCompare(b.artist || '', 'th'));
+      else if (sortBy === 'era') rows.sort((a, b) => (a.era || '').localeCompare(b.era || ''));
+      else if (sortBy === 'dateDesc') rows.sort((a, b) => parseDateDMY(b.doneDate) - parseDateDMY(a.doneDate));
+      else rows.sort((a, b) => (a.sheetRow || 99999) - (b.sheetRow || 99999));
+
+      document.getElementById('lib-result-count').textContent = `แสดง ${rows.length} เพลง`;
+
+      const eras = ['', '80s', '90s', '2000s', '2010s', '2020s', 'ลูกทุ่ง/เพื่อชีวิต', 'สากล'];
+      document.getElementById('library-tbody').innerHTML = rows.map(s => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+          <td class="px-2 py-2 text-center align-top">
+            <button onclick="addToQueue('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500 text-amber-700 dark:text-amber-300 hover:text-slate-950 text-xs font-bold transition">+ คิว</button>
+          </td>
+          <td class="px-3 py-2 font-semibold align-top">${escapeHtml(s.title)}</td>
+          <td class="px-3 py-2 text-slate-600 dark:text-slate-300 align-top">${escapeHtml(s.artist || '')}</td>
+          <td class="px-2 py-2 text-center align-top">
+            <input type="checkbox" ${s.done ? 'checked' : ''} onchange="inlineToggleDone('${s.id}', this.checked)"
+              class="w-5 h-5 accent-emerald-500 cursor-pointer mt-0.5" />
+          </td>
+          <td class="px-2 py-2 align-top">
+            <select onchange="inlineChangeEra('${s.id}', this.value)"
+              class="w-full px-2 py-1 rounded-lg bg-transparent border border-slate-200 dark:border-slate-700 text-xs outline-none">
+              ${eras.map(e => `<option value="${e}" ${s.era === e ? 'selected' : ''}>${e || '-'}</option>`).join('')}
+            </select>
+          </td>
+          <td class="px-3 py-2 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words align-top max-w-[420px]">${highlightNotes(s.details)}</td>
+          <td class="px-3 py-2 font-mono text-xs text-slate-500 dark:text-slate-400 align-top">${escapeHtml(s.doneDate || '')}</td>
+          <td class="px-2 py-2 text-center align-top">
+            <button onclick="openSongModal('${s.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-amber-500 text-xs font-semibold">แก้</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function enqueuePendingOp(op) {
+      // รวม op สำหรับเพลงเดียวกันถ้ายังไม่ถูกส่ง
+      if (op.type === 'upsert') {
+        const idx = state.pendingOps.findIndex(o => o.type === 'upsert' && o.song.id === op.song.id);
+        if (idx >= 0) state.pendingOps[idx] = op;
+        else state.pendingOps.push(op);
+      } else {
+        state.pendingOps.push(op);
+      }
+      updateSyncIndicator();
+    }
+
+    function inlineToggleDone(songId, checked) {
+      const s = state.songs.find(x => x.id === songId);
+      if (!s) return;
+      const prevTitle = s.title;
+      s.done = checked;
+      if (checked && !s.doneDate) s.doneDate = todayDDMMYYYY();
+      enqueuePendingOp({ type: 'upsert', song: { ...s }, prevTitle });
+      saveState();
+      renderLibraryKPIs();
+      populateDateFilter();
+      renderLibraryTable();
+      showToast(checked ? `ติ๊กแกะแล้ว: ${s.title}` : `เปลี่ยนเป็นรอแกะ: ${s.title}`);
+      if (state.settings.autoSync && state.settings.scriptUrl) pushPendingChanges(false);
+    }
+
+    function inlineChangeEra(songId, newEra) {
+      const s = state.songs.find(x => x.id === songId);
+      if (!s) return;
+      s.era = newEra;
+      enqueuePendingOp({ type: 'upsert', song: { ...s }, prevTitle: s.title });
+      saveState();
+      renderLibraryKPIs();
+      showToast(`เปลี่ยนยุค "${s.title}" เป็น ${newEra || '-'}`);
+      if (state.settings.autoSync && state.settings.scriptUrl) pushPendingChanges(false);
+    }
+
+    // =========================================================================
+    // 8. Modal แก้ไข/เพิ่มเพลง & ปุ่มจิ้มสัญลักษณ์ด่วน
+    // =========================================================================
+    function openSongModal(songId) {
+      const modal = document.getElementById('song-modal');
+      const isNew = !songId;
+      document.getElementById('song-modal-title').textContent = isNew ? '+ เพิ่มเพลงใหม่' : '✏️ แก้ไขเพลง';
+      document.getElementById('btn-delete-song').classList.toggle('hidden', isNew);
+
+      if (isNew) {
+        document.getElementById('edit-song-id').value = '';
+        document.getElementById('edit-title').value = '';
+        document.getElementById('edit-artist').value = '';
+        document.getElementById('edit-era').value = '2000s';
+        document.getElementById('edit-date').value = '';
+        document.getElementById('edit-done').checked = false;
+        document.getElementById('edit-details').value = '';
+      } else {
+        const s = state.songs.find(x => x.id === songId);
+        if (!s) return;
+        document.getElementById('edit-song-id').value = s.id;
+        document.getElementById('edit-title').value = s.title || '';
+        document.getElementById('edit-artist').value = s.artist || '';
+        document.getElementById('edit-era').value = s.era || '';
+        document.getElementById('edit-date').value = s.doneDate || '';
+        document.getElementById('edit-done').checked = !!s.done;
+        document.getElementById('edit-details').value = s.details || '';
+      }
+      updateLivePreview();
+      modal.classList.remove('hidden');
+    }
+
+    function closeSongModal() {
+      document.getElementById('song-modal').classList.add('hidden');
+    }
+
+    function fillTodayDate() {
+      document.getElementById('edit-date').value = todayDDMMYYYY();
+    }
+
+    function onModalDoneToggle() {
+      if (document.getElementById('edit-done').checked && !document.getElementById('edit-date').value.trim()) {
+        fillTodayDate();
+      }
+    }
+
+    function toggleBeatGuide() {
+      document.getElementById('beat-guide-box').classList.toggle('hidden');
+    }
+
+    function insertSymbol(sym) {
+      const ta = document.getElementById('edit-details');
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? ta.value.length;
+      ta.value = ta.value.slice(0, start) + sym + ta.value.slice(end);
+      ta.selectionStart = ta.selectionEnd = start + sym.length;
+      ta.focus();
+      updateLivePreview();
+    }
+
+    function updateLivePreview() {
+      const raw = document.getElementById('edit-details').value;
+      document.getElementById('edit-live-preview').innerHTML = highlightNotes(raw);
+    }
+
+    function saveSongModal(andQueue) {
+      const id = document.getElementById('edit-song-id').value;
+      const title = document.getElementById('edit-title').value.trim();
+      if (!title) {
+        showToast('กรุณากรอกชื่อเพลงก่อนบันทึก', 'warn');
+        document.getElementById('edit-title').focus();
+        return;
+      }
+      const artist = document.getElementById('edit-artist').value.trim();
+      const era = document.getElementById('edit-era').value;
+      const done = document.getElementById('edit-done').checked;
+      let doneDate = document.getElementById('edit-date').value.trim();
+      if (done && !doneDate) doneDate = todayDDMMYYYY();
+      const details = document.getElementById('edit-details').value;
+
+      let savedSong;
+      if (!id) {
+        savedSong = {
+          id: genId(),
+          sheetRow: null,
+          title, artist, done, era, details, doneDate
+        };
+        state.songs.push(savedSong);
+        enqueuePendingOp({ type: 'upsert', song: { ...savedSong }, prevTitle: '' });
+      } else {
+        savedSong = state.songs.find(x => x.id === id);
+        if (!savedSong) return;
+        const prevTitle = savedSong.title;
+        Object.assign(savedSong, { title, artist, done, era, details, doneDate });
+        enqueuePendingOp({ type: 'upsert', song: { ...savedSong }, prevTitle });
+      }
+
+      if (andQueue) {
+        if (!state.queueIds.includes(savedSong.id)) state.queueIds.unshift(savedSong.id);
+      }
+
+      saveState();
+      closeSongModal();
+      renderQueue();
+      renderLibraryKPIs();
+      populateDateFilter();
+      renderLibraryTable();
+      showToast(state.settings.scriptUrl ? 'บันทึกแล้ว (รอซิงก์)' : 'บันทึกในเครื่องแล้ว', 'success');
+
+      if (state.settings.autoSync && state.settings.scriptUrl) pushPendingChanges(false);
+    }
+
+    function deleteEditingSong() {
+      const id = document.getElementById('edit-song-id').value;
+      const s = state.songs.find(x => x.id === id);
+      if (!s) return;
+      if (!confirm(`ต้องการลบเพลง "${s.title}" ออกจากคลังหรือไม่?`)) return;
+
+      enqueuePendingOp({ type: 'delete', sheetRow: s.sheetRow, prevTitle: s.title });
+      state.songs = state.songs.filter(x => x.id !== id);
+      state.queueIds = state.queueIds.filter(qid => qid !== id);
+      saveState();
+      closeSongModal();
+      renderQueue();
+      renderLibraryKPIs();
+      renderLibraryTable();
+      showToast(`ลบเพลง "${s.title}" แล้ว`);
+
+      if (state.settings.autoSync && state.settings.scriptUrl) pushPendingChanges(false);
+    }
+
+    // =========================================================================
+    // 9. Quick Add & Random Song Modals
+    // =========================================================================
+    function openQuickAddModal() {
+      document.getElementById('quick-title').value = '';
+      document.getElementById('quick-artist').value = '';
+      document.getElementById('quick-details').value = '';
+      document.getElementById('quick-add-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('quick-title').focus(), 50);
+    }
+    function openQuickAddWithTitle(title) {
+      openQuickAddModal();
+      document.getElementById('quick-title').value = title;
+      clearStageSearch();
+    }
+    function closeQuickAddModal() {
+      document.getElementById('quick-add-modal').classList.add('hidden');
+    }
+    function submitQuickAdd() {
+      const title = document.getElementById('quick-title').value.trim();
+      if (!title) {
+        showToast('กรุณากรอกชื่อเพลง', 'warn');
+        return;
+      }
+      const artist = document.getElementById('quick-artist').value.trim();
+      const details = document.getElementById('quick-details').value.trim();
+      const saveLib = document.getElementById('quick-save-lib').checked;
+      const newSong = {
+        id: genId(),
+        sheetRow: null,
+        title, artist, done: false, era: '', details, doneDate: ''
+      };
+      state.songs.push(newSong);
+      state.queueIds.unshift(newSong.id);
+      if (saveLib) enqueuePendingOp({ type: 'upsert', song: { ...newSong }, prevTitle: '' });
+      saveState();
+      closeQuickAddModal();
+      renderQueue();
+      showToast(`เพิ่ม "${title}" เข้าคิวแล้ว`, 'success');
+    }
+
+    function openRandomSongModal() {
+      currentRandomSongId = null;
+      document.getElementById('btn-add-random').classList.add('hidden');
+      document.getElementById('random-modal').classList.remove('hidden');
+      rollRandomSong('all');
+    }
+    function closeRandomSongModal() {
+      document.getElementById('random-modal').classList.add('hidden');
+    }
+    function rollRandomSong(scope) {
+      let pool = state.songs;
+      if (scope === 'done') pool = pool.filter(s => s.done);
+      if (scope === 'pending') pool = pool.filter(s => !s.done);
+      const box = document.getElementById('random-result-box');
+      if (pool.length === 0) {
+        box.innerHTML = `<div class="text-slate-400 text-sm">ไม่มีเพลงในหมวดหมู่นี้</div>`;
+        document.getElementById('btn-add-random').classList.add('hidden');
+        return;
+      }
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      currentRandomSongId = pick.id;
+      box.innerHTML = `
+        <div class="text-lg font-bold">${escapeHtml(pick.title)}</div>
+        <div class="text-xs text-slate-500">${escapeHtml(pick.artist || '-')} ${pick.era ? `· ${escapeHtml(pick.era)}` : ''} · ${pick.done ? 'แกะแล้ว' : 'รอแกะ'}</div>
+      `;
+      document.getElementById('btn-add-random').classList.remove('hidden');
+    }
+    function addRandomToQueue() {
+      if (!currentRandomSongId) return;
+      addToQueue(currentRandomSongId, true);
+      closeRandomSongModal();
+    }
+
+    // =========================================================================
+    // 10. Settings & 2-Way Sync (Google Apps Script) & CSV/JSON Parser
+    // =========================================================================
+    function openSettingsModal() {
+      document.getElementById('cfg-script-url').value = state.settings.scriptUrl || '';
+      document.getElementById('cfg-token').value = state.settings.token || '';
+      document.getElementById('cfg-autosync').checked = state.settings.autoSync !== false;
+      document.getElementById('sync-status-detail').textContent = state.pendingOps.length
+        ? `มีรายการแก้ไขค้างรอส่งขึ้นชีต ${state.pendingOps.length} รายการ`
+        : 'ไม่มีรายการค้าง';
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+    function saveSettings() {
+      state.settings.scriptUrl = document.getElementById('cfg-script-url').value.trim();
+      state.settings.token = document.getElementById('cfg-token').value.trim();
+      state.settings.autoSync = document.getElementById('cfg-autosync').checked;
+      saveState();
+      updateDemoBanner();
+      updateSyncIndicator();
+      showToast('บันทึกการตั้งค่าแล้ว', 'success');
+    }
+
+    async function handleSyncClick() {
+      if (!state.settings.scriptUrl) {
+        openSettingsModal();
+        showToast('กรุณาใส่ลิงก์ Google Apps Script ก่อนซิงก์', 'warn');
+        return;
+      }
+      const icon = document.getElementById('sync-icon');
+      icon.classList.add('animate-spin');
+      try {
+        if (state.pendingOps.length > 0) {
+          await pushPendingChanges(false);
+        }
+        await pullFromSheet();
+      } finally {
+        icon.classList.remove('animate-spin');
+      }
+    }
+
+    async function testAndPull() {
+      saveSettings();
+      if (!state.settings.scriptUrl) {
+        showToast('กรุณากรอก URL ของ Web App ก่อน', 'warn');
+        return;
+      }
+      if (state.pendingOps.length > 0) {
+        const pushFirst = confirm(`มีรายการแก้ไขค้าง ${state.pendingOps.length} รายการ\nกด OK เพื่อส่งขึ้นชีตก่อนแล้วค่อยดึงข้อมูลล่าสุด\nกด Cancel เพื่อดึงข้อมูลจากชีตทับเลย`);
+        if (pushFirst) await pushPendingChanges(false);
+      }
+      await pullFromSheet();
+    }
+
+    async function pullFromSheet() {
+      const url = `${state.settings.scriptUrl}?action=list&token=${encodeURIComponent(state.settings.token || '')}`;
+      try {
+        const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+        const data = await res.json();
+        if (!data.ok || !Array.isArray(data.rows)) {
+          throw new Error(data.error || 'รูปแบบข้อมูลไม่ถูกต้อง');
+        }
+        state.songs = data.rows.map((r, idx) => ({
+          id: `sr_${r.sheetRow || idx + 8}_${(r.title || '').slice(0, 12)}`,
+          sheetRow: r.sheetRow || idx + 8,
+          title: r.title || '',
+          artist: r.artist || '',
+          done: r.done === true || String(r.done).toUpperCase() === 'TRUE',
+          era: r.era || '',
+          details: r.details || '',
+          doneDate: r.doneDate || '',
+        }));
+        state.pendingOps = [];
+        saveState();
+        updateSyncIndicator();
+        updateDemoBanner();
+        renderQueue();
+        renderLibraryKPIs();
+        populateDateFilter();
+        renderLibraryTable();
+        document.getElementById('sync-status-detail').textContent = `ซิงก์สำเร็จล่าสุด ${state.songs.length} เพลง`;
+        showToast(`ซิงก์สำเร็จ ${state.songs.length} เพลง`, 'success');
+      } catch (err) {
+        console.error('pullFromSheet error', err);
+        document.getElementById('sync-status-detail').textContent = `เกิดข้อผิดพลาด: ${err.message}`;
+        showToast('ดึงข้อมูลไม่สำเร็จ ตรวจสอบ URL หรือ Token', 'error');
+      }
+    }
+
+    async function pushPendingChanges(showEmptyToast = true) {
+      if (!state.settings.scriptUrl) return;
+      if (state.pendingOps.length === 0) {
+        if (showEmptyToast) showToast('ไม่มีรายการค้างให้ส่ง');
+        return;
+      }
+      try {
+        const payload = {
+          action: 'batch',
+          token: state.settings.token || '',
+          ops: state.pendingOps,
+        };
+        const res = await fetch(state.settings.scriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // เลี่ยง CORS preflight
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'ส่งข้อมูลไม่สำเร็จ');
+        state.pendingOps = [];
+        saveState();
+        updateSyncIndicator();
+        document.getElementById('sync-status-detail').textContent = 'ส่งรายการค้างขึ้นชีตเรียบร้อยแล้ว';
+        showToast('ส่งขึ้น Google Sheets แล้ว ✓', 'success');
+      } catch (err) {
+        console.error('pushPendingChanges error', err);
+        showToast('ส่งข้อมูลไม่สำเร็จ จะเก็บค้างไว้ในเครื่อง', 'error');
+      }
+    }
+
+    // ตัวแยก CSV รองรับ Quoted Commas และ Newlines อย่างถูกต้อง
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (c === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (c === '"') {
+            inQuotes = false;
+          } else {
+            field += c;
+          }
+        } else {
+          if (c === '"') inQuotes = true;
+          else if (c === ',') { row.push(field); field = ''; }
+          else if (c === '\r' && next === '\n') { row.push(field); rows.push(row); row = []; field = ''; i++; }
+          else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+          else field += c;
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function importCSVFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const rows = parseCSV(e.target.result);
+          // หาแถวหัวตารางที่มีคำว่า "ชื่อเพลง"
+          let startIdx = 0;
+          const headerIdx = rows.findIndex(r => (r[0] || '').trim() === 'ชื่อเพลง');
+          if (headerIdx >= 0) startIdx = headerIdx + 1;
+          else if (rows.length > 7) startIdx = 7;
+
+          const imported = [];
+          for (let i = startIdx; i < rows.length; i++) {
+            const r = rows[i];
+            const title = (r[0] || '').trim();
+            if (!title) continue;
+            imported.push({
+              id: `csv_${i}_${Date.now()}`,
+              sheetRow: i + 1,
+              title,
+              artist: (r[1] || '').trim(),
+              done: String(r[2] || '').trim().toUpperCase() === 'TRUE',
+              era: (r[3] || '').trim(),
+              details: r[4] || '',
+              doneDate: (r[5] || '').trim(),
+            });
+          }
+          if (imported.length === 0) {
+            showToast('ไม่พบข้อมูลเพลงในไฟล์ CSV', 'warn');
+            return;
+          }
+          state.songs = imported;
+          state.pendingOps = [];
+          saveState();
+          renderQueue();
+          renderLibraryKPIs();
+          populateDateFilter();
+          renderLibraryTable();
+          showToast(`นำเข้า ${imported.length} เพลงจาก CSV แล้ว!`, 'success');
+        } catch (err) {
+          showToast('อ่านไฟล์ CSV ไม่สำเร็จ', 'error');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+      event.target.value = '';
+    }
+
+    function csvEscape(v) {
+      const s = String(v ?? '');
+      if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+      return s;
+    }
+
+    function exportCSV() {
+      const header = ['ชื่อเพลง', 'ศิลปิน', 'แกะแล้ว', 'ยุคเพลง', 'รายละเอียดการเล่น', 'วันที่แกะ'];
+      const lines = [header.join(',')];
+      state.songs.forEach(s => {
+        lines.push([
+          csvEscape(s.title),
+          csvEscape(s.artist),
+          s.done ? 'TRUE' : 'FALSE',
+          csvEscape(s.era),
+          csvEscape(s.details),
+          csvEscape(s.doneDate)
+        ].join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `StageSheet_${todayDDMMYYYY().replace(/\//g, '-')}.csv`;
+      a.click();
+      showToast('ส่งออกไฟล์ CSV แล้ว', 'success');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `StageSheet_Backup_${todayDDMMYYYY().replace(/\//g, '-')}.json`;
+      a.click();
+      showToast('ส่งออกไฟล์ JSON สำรองแล้ว', 'success');
+    }
+
+    function resetToDemoData() {
+      if (!confirm('รีเซ็ตข้อมูลกลับเป็นเพลงตัวอย่าง 20 เพลง?\n(ข้อมูลที่แก้ค้างในเครื่องจะหายไป)')) return;
+      state.songs = structuredClone(DEMO_SONGS);
+      state.queueIds = [];
+      state.playedToday = [];
+      state.pendingOps = [];
+      state.settings.demoBannerDismissed = false;
+      saveState();
+      updateDemoBanner();
+      updateSyncIndicator();
+      renderQueue();
+      renderLibraryKPIs();
+      populateDateFilter();
+      renderLibraryTable();
+      closeSettingsModal();
+      showToast('รีเซ็ตกลับเป็นข้อมูลตัวอย่าง 20 เพลงแล้ว');
+    }
+
+    // =========================================================================
+    // 11. เริ่มต้นทำงาน
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme();
+      updateDemoBanner();
+      updateSyncIndicator();
+      setLibStatusFilter('all');
+      switchMode('stage');
+    });
+  </script>
+</body>
+</html>
